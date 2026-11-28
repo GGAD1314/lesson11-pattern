@@ -153,7 +153,7 @@ lesson11-pattern/
 
 - 仓库名：`lesson11-pattern`
 - 仓库地址（创建后用于提交表第 2 题）：`https://github.com/GGAD1314/lesson11-pattern`
-- 当前状态：远端仓库已创建并完成首版推送；本次已补齐五题配图与链接修复，待提交。
+- 当前状态：五题配图、Q2 精简与链接修复均已推送到远端（commit `d1cdeb3`），本地与 `origin/main` 一致。
 - 提交物：`index.html` + `README.md`（五题答案与配图 + AI 对账记录表 + AI 使用记录）
 - 时限：课后 48 小时内 push（本页完成于 2026-11-27，复核于 2026-11-28）
 - 推送命令（在本目录执行）：
