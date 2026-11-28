@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>零售银行经营与风控大屏</title>
+<style>
+  :root{
+    --bg:#0a1220; --card:#111a2c; --card2:#0e1524; --line:#1e2a42;
+    --txt:#d8e2f2; --sub:#8fa3c0; --dim:#5a6c8a;
+    --cyan:#2dd4e8; --cyan2:#1789b0; --gold:#f0b849; --orange:#f08c4a;
+    --green:#4ac97e; --red:#e06c5f; --purple:#9d7bea;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC",sans-serif;
+    font-size:13px; padding:14px 16px 6px;
+  }
+  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+  h1{font-size:22px;letter-spacing:2px;font-weight:700}
+  h1 .dot{color:var(--cyan)}
+  .subtitle{color:var(--sub);font-size:12px;margin-top:4px}
+  .hd-right{text-align:right;color:var(--dim);font-size:11px;line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .card h3{font-size:13px;color:var(--sub);font-weight:600;margin-bottom:8px;letter-spacing:1px}
+  .card h3 b{color:var(--txt)}
+  .kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:10px}
+  .kpi{background:linear-gradient(145deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:8px;padding:12px 14px;position:relative;overflow:hidden}
+  .kpi::after{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--cyan)}
+  .kpi:nth-child(2)::after{background:var(--gold)}
+  .kpi:nth-child(3)::after{background:var(--green)}
+  .kpi:nth-child(4)::after{background:var(--purple)}
+  .kpi:nth-child(5)::after{background:var(--orange)}
+  .kpi .label{color:var(--sub);font-size:12px}
+  .kpi .value{font-size:24px;font-weight:700;margin-top:4px;font-family:Consolas,"Microsoft YaHei",monospace}
+  .kpi .unit{font-size:12px;color:var(--dim);font-weight:400}
+  .s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s12{grid-column:span 12}
+  svg text{font-family:"Microsoft YaHei",sans-serif}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{color:var(--sub);text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+  td{padding:5px 6px;border-bottom:1px solid #16213a;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right;font-family:Consolas,monospace}
+  .lift-hi{color:var(--gold);font-weight:700}
+  .lift-mid{color:var(--cyan)}
+  .tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px}
+  .tag-high{background:rgba(224,108,95,.16);color:var(--red);border:1px solid rgba(224,108,95,.4)}
+  .tag-mid{background:rgba(240,184,73,.14);color:var(--gold);border:1px solid rgba(240,184,73,.4)}
+  .tag-low{background:rgba(74,201,126,.13);color:var(--green);border:1px solid rgba(74,201,126,.35)}
+  .legend{display:flex;gap:12px;color:var(--dim);font-size:11px;margin-top:6px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .ev-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .ev-item{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+  .ev-item .l{color:var(--sub);font-size:11px}
+  .ev-item .v{font-size:18px;font-weight:700;margin-top:2px;font-family:Consolas,monospace}
+  .risk-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .risk-item{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;text-align:center}
+  .risk-item .v{font-size:20px;font-weight:700;font-family:Consolas,monospace}
+  .risk-item .l{color:var(--sub);font-size:11px;margin-top:2px}
+  footer{color:var(--dim);font-size:11px;text-align:center;padding:12px 0 8px;margin-top:12px;border-top:1px solid var(--line)}
+  .hl{color:var(--cyan);font-weight:600}
+  .note{color:var(--dim);font-size:11px;margin-top:6px}
+  @media (max-width:1100px){ .s3,.s4,.s5,.s6,.s7{grid-column:span 12} .kpi-row{grid-template-columns:repeat(2,1fr)} .kpi-row .kpi:nth-last-child(1){grid-column:span 2} }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>零售银行经营与风控大屏<span class="dot"> ●</span></h1>
+    <div class="subtitle">教学模拟数据 · 2026H1 ｜ 零售银行管理驾驶舱（经营总览 · 客群画像 · 风控观察 · 关联规则）</div>
+  </div>
+  <div class="hd-right">
+    数据区间 <span id="hd-date">—</span><br>
+    客户 <span id="hd-cust">—</span> ｜ 交易 <span id="hd-tx">—</span> 笔<br>
+    静态数据版 · 未来可切换服务器数据源
+  </div>
+</header>
+
+<div class="kpi-row" id="kpiRow"></div>
+
+<div class="grid">
+  <div class="card s7"><h3>月度趋势 <b>· 笔数（柱）与金额（线）双轴</b></h3><div id="chartMonthly"></div></div>
+  <div class="card s5"><h3>六城分布 <b>· 客户数 / 交易笔数 / 人均余额</b></h3><div id="chartCity"></div></div>
+
+  <div class="card s4"><h3>商户结构 <b>· 笔数与金额</b></h3><div id="chartMerchant"></div></div>
+  <div class="card s4"><h3>渠道分布 <b>· 笔数与金额</b></h3><div id="chartChannel"></div></div>
+  <div class="card s4"><h3>时段分布 <b>· 各小时笔数（≥19时为晚间，橙色）</b></h3><div id="chartHour"></div></div>
+
+  <div class="card s3"><h3>客群画像 <b>· 年龄五档</b></h3><div id="chartAge"></div></div>
+  <div class="card s3"><h3>客群画像 <b>· 余额五档</b></h3><div id="chartBalance"></div></div>
+  <div class="card s6"><h3>风险侧 <b>· 逾期与风险等级</b></h3><div id="riskPanel"></div></div>
+
+  <div class="card s6"><h3>商户共现矩阵 <b>· 客户级共现户数（对称，对角线=篮数）</b></h3><div id="chartCooccur"></div></div>
+  <div class="card s6"><h3>强规则表 <b>· 三指标联判 TOP10（lift 颜色强调）</b></h3><div id="tableRules"></div></div>
+
+  <div class="card s7"><h3>大额交易 TOP10 <b>· 金额明细</b></h3><div id="tableLarge"></div></div>
+  <div class="card s5"><h3>晚间观察卡 <b>· ≥19时 vs 全天</b></h3><div id="eveningCard"></div></div>
+</div>
+
+<footer>教学虚构数据 · 数据源 dashboard_data.json · 静态版（未来可切换服务器数据源） ｜ 本数据为教学演示虚构数据，非真实统计，人物机构均不存在</footer>
+
+<script>
+const INLINE_DATA = {
+  "_meta": {
+    "source": "lesson11-patterns 演示仓（教学虚构数据）",
+    "pipeline": "06_dashboard_data.py 静态汇总",
+    "note": "暗桩字段 is_default / is_fraud 未参与任何聚合（第10课纪律）",
+    "generated": "2026-11-26"
+  },
+  "kpi": {
+    "customers": 200,
+    "tx_total": 1060,
+    "tx_amount_sum": 1925901.96,
+    "tx_amount_avg": 1816.89,
+    "date_start": "2026-01-01",
+    "date_end": "2026-06-28",
+    "balance_sum": 49969297.97,
+    "product_avg": 4.46
+  },
+  "monthly_trend": [
+    {
+      "month": "2026-01",
+      "count": 181,
+      "amount": 295555.13
+    },
+    {
+      "month": "2026-02",
+      "count": 165,
+      "amount": 287634.16
+    },
+    {
+      "month": "2026-03",
+      "count": 188,
+      "amount": 455077.89
+    },
+    {
+      "month": "2026-04",
+      "count": 172,
+      "amount": 267123.43
+    },
+    {
+      "month": "2026-05",
+      "count": 178,
+      "amount": 330057.39
+    },
+    {
+      "month": "2026-06",
+      "count": 176,
+      "amount": 290453.96
+    }
+  ],
+  "city_dist": [
+    {
+      "city": "大理",
+      "customers": 39,
+      "balance_avg": 239870.0,
+      "tx_count": 199,
+      "tx_amount": 359753.91
+    },
+    {
+      "city": "昭通",
+      "customers": 32,
+      "balance_avg": 276855.0,
+      "tx_count": 189,
+      "tx_amount": 393805.53
+    },
+    {
+      "city": "玉溪",
+      "customers": 32,
+      "balance_avg": 272736.0,
+      "tx_count": 173,
+      "tx_amount": 306333.15
+    },
+    {
+      "city": "曲靖",
+      "customers": 32,
+      "balance_avg": 257862.0,
+      "tx_count": 166,
+      "tx_amount": 308280.72
+    },
+    {
+      "city": "昆明",
+      "customers": 29,
+      "balance_avg": 200350.0,
+      "tx_count": 159,
+      "tx_amount": 251038.23
+    },
+    {
+      "city": "红河",
+      "customers": 31,
+      "balance_avg": 265494.0,
+      "tx_count": 147,
+      "tx_amount": 267310.82
+    }
+  ],
+  "merchant_dist": [
+    {
+      "type": "超市",
+      "count": 301,
+      "amount": 444727.24
+    },
+    {
+      "type": "餐饮",
+      "count": 229,
+      "amount": 331110.04
+    },
+    {
+      "type": "缴费",
+      "count": 168,
+      "amount": 222974.11
+    },
+    {
+      "type": "购物",
+      "count": 144,
+      "amount": 359491.79
+    },
+    {
+      "type": "娱乐",
+      "count": 119,
+      "amount": 163354.08
+    },
+    {
+      "type": "转账",
+      "count": 99,
+      "amount": 404244.7
+    }
+  ],
+  "channel_dist": [
+    {
+      "channel": "APP",
+      "count": 313,
+      "amount": 577455.04
+    },
+    {
+      "channel": "柜台",
+      "count": 264,
+      "amount": 389690.88
+    },
+    {
+      "channel": "网银",
+      "count": 253,
+      "amount": 619858.08
+    },
+    {
+      "channel": "ATM",
+      "count": 230,
+      "amount": 338897.96
+    }
+  ],
+  "hour_dist": [
+    {
+      "hour": 1,
+      "count": 3,
+      "amount": 81106.28
+    },
+    {
+      "hour": 2,
+      "count": 4,
+      "amount": 110711.79
+    },
+    {
+      "hour": 3,
+      "count": 5,
+      "amount": 154639.59
+    },
+    {
+      "hour": 4,
+      "count": 3,
+      "amount": 79902.27
+    },
+    {
+      "hour": 9,
+      "count": 89,
+      "amount": 133464.19
+    },
+    {
+      "hour": 10,
+      "count": 61,
+      "amount": 88815.06
+    },
+    {
+      "hour": 11,
+      "count": 74,
+      "amount": 114135.63
+    },
+    {
+      "hour": 12,
+      "count": 70,
+      "amount": 93281.28
+    },
+    {
+      "hour": 13,
+      "count": 82,
+      "amount": 124275.32
+    },
+    {
+      "hour": 14,
+      "count": 81,
+      "amount": 118644.67
+    },
+    {
+      "hour": 15,
+      "count": 78,
+      "amount": 107821.15
+    },
+    {
+      "hour": 16,
+      "count": 76,
+      "amount": 117504.8
+    },
+    {
+      "hour": 17,
+      "count": 85,
+      "amount": 128994.37
+    },
+    {
+      "hour": 18,
+      "count": 67,
+      "amount": 90400.88
+    },
+    {
+      "hour": 19,
+      "count": 71,
+      "amount": 98167.41
+    },
+    {
+      "hour": 20,
+      "count": 103,
+      "amount": 134350.12
+    },
+    {
+      "hour": 21,
+      "count": 108,
+      "amount": 149687.15
+    }
+  ],
+  "age_dist": [
+    {
+      "band": "≤25",
+      "count": 31
+    },
+    {
+      "band": "26-35",
+      "count": 39
+    },
+    {
+      "band": "36-45",
+      "count": 26
+    },
+    {
+      "band": "46-55",
+      "count": 37
+    },
+    {
+      "band": "56+",
+      "count": 59
+    }
+  ],
+  "balance_dist": [
+    {
+      "band": "<5万",
+      "count": 26
+    },
+    {
+      "band": "5-10万",
+      "count": 15
+    },
+    {
+      "band": "10-15万",
+      "count": 13
+    },
+    {
+      "band": "15-20万",
+      "count": 29
+    },
+    {
+      "band": "20万+",
+      "count": 117
+    }
+  ],
+  "product_dist": [
+    {
+      "products": 1,
+      "count": 24
+    },
+    {
+      "products": 2,
+      "count": 20
+    },
+    {
+      "products": 3,
+      "count": 36
+    },
+    {
+      "products": 4,
+      "count": 24
+    },
+    {
+      "products": 5,
+      "count": 20
+    },
+    {
+      "products": 6,
+      "count": 30
+    },
+    {
+      "products": 7,
+      "count": 25
+    },
+    {
+      "products": 8,
+      "count": 21
+    }
+  ],
+  "risk_profile": {
+    "overdue_customers": 68,
+    "overdue_ratio": 0.34,
+    "risk_level_dist": {
+      "中": 38,
+      "低": 132,
+      "高": 30
+    },
+    "overdue_by_risk": {
+      "中": 38,
+      "高": 30
+    },
+    "loan_customers": 105
+  },
+  "cooccur_matrix": {
+    "娱乐": {
+      "娱乐": 83,
+      "缴费": 39,
+      "购物": 54,
+      "超市": 61,
+      "转账": 29,
+      "餐饮": 58
+    },
+    "缴费": {
+      "娱乐": 39,
+      "缴费": 103,
+      "购物": 58,
+      "超市": 77,
+      "转账": 38,
+      "餐饮": 71
+    },
+    "购物": {
+      "娱乐": 54,
+      "缴费": 58,
+      "购物": 104,
+      "超市": 76,
+      "转账": 46,
+      "餐饮": 68
+    },
+    "超市": {
+      "娱乐": 61,
+      "缴费": 77,
+      "购物": 76,
+      "超市": 153,
+      "转账": 63,
+      "餐饮": 108
+    },
+    "转账": {
+      "娱乐": 29,
+      "缴费": 38,
+      "购物": 46,
+      "超市": 63,
+      "转账": 79,
+      "餐饮": 51
+    },
+    "餐饮": {
+      "娱乐": 58,
+      "缴费": 71,
+      "购物": 68,
+      "超市": 108,
+      "转账": 51,
+      "餐饮": 140
+    }
+  },
+  "strong_rules_top": [
+    {
+      "rule": "{娱乐,转账}→{购物}",
+      "support": 0.1005,
+      "confidence": 0.6897,
+      "lift": 1.3196
+    },
+    {
+      "rule": "{娱乐,缴费}→{购物}",
+      "support": 0.1307,
+      "confidence": 0.6667,
+      "lift": 1.2756
+    },
+    {
+      "rule": "{购物,餐饮}→{娱乐}",
+      "support": 0.1809,
+      "confidence": 0.5294,
+      "lift": 1.2693
+    },
+    {
+      "rule": "{娱乐}→{购物}",
+      "support": 0.2714,
+      "confidence": 0.6506,
+      "lift": 1.2449
+    },
+    {
+      "rule": "{购物}→{娱乐}",
+      "support": 0.2714,
+      "confidence": 0.5192,
+      "lift": 1.2449
+    },
+    {
+      "rule": "{购物,超市}→{娱乐}",
+      "support": 0.191,
+      "confidence": 0.5,
+      "lift": 1.1988
+    },
+    {
+      "rule": "{娱乐,超市}→{购物}",
+      "support": 0.191,
+      "confidence": 0.623,
+      "lift": 1.192
+    },
+    {
+      "rule": "{娱乐,餐饮}→{购物}",
+      "support": 0.1809,
+      "confidence": 0.6207,
+      "lift": 1.1877
+    },
+    {
+      "rule": "{娱乐,转账}→{超市}",
+      "support": 0.1256,
+      "confidence": 0.8621,
+      "lift": 1.1213
+    },
+    {
+      "rule": "{转账}→{购物}",
+      "support": 0.2312,
+      "confidence": 0.5823,
+      "lift": 1.1142
+    }
+  ],
+  "large_tx_top10": [
+    {
+      "txn_id": "T0382",
+      "customer_id": "C0020",
+      "date": "2026-02-21",
+      "hour": 2,
+      "amount": 43690.22,
+      "channel": "网银",
+      "merchant_type": "转账"
+    },
+    {
+      "txn_id": "T0804",
+      "customer_id": "C0098",
+      "date": "2026-03-14",
+      "hour": 3,
+      "amount": 42191.41,
+      "channel": "网银",
+      "merchant_type": "转账"
+    },
+    {
+      "txn_id": "T0473",
+      "customer_id": "C0094",
+      "date": "2026-03-22",
+      "hour": 1,
+      "amount": 38813.13,
+      "channel": "APP",
+      "merchant_type": "购物"
+    },
+    {
+      "txn_id": "T0007",
+      "customer_id": "C0085",
+      "date": "2026-03-12",
+      "hour": 3,
+      "amount": 37924.27,
+      "channel": "网银",
+      "merchant_type": "转账"
+    },
+    {
+      "txn_id": "T0747",
+      "customer_id": "C0048",
+      "date": "2026-05-05",
+      "hour": 3,
+      "amount": 35442.3,
+      "channel": "网银",
+      "merchant_type": "购物"
+    },
+    {
+      "txn_id": "T0272",
+      "customer_id": "C0096",
+      "date": "2026-05-08",
+      "hour": 4,
+      "amount": 32081.66,
+      "channel": "APP",
+      "merchant_type": "购物"
+    },
+    {
+      "txn_id": "T0958",
+      "customer_id": "C0057",
+      "date": "2026-06-14",
+      "hour": 2,
+      "amount": 29145.72,
+      "channel": "APP",
+      "merchant_type": "购物"
+    },
+    {
+      "txn_id": "T0726",
+      "customer_id": "C0142",
+      "date": "2026-01-04",
+      "hour": 4,
+      "amount": 27107.61,
+      "channel": "网银",
+      "merchant_type": "转账"
+    },
+    {
+      "txn_id": "T0420",
+      "customer_id": "C0093",
+      "date": "2026-02-11",
+      "hour": 1,
+      "amount": 24521.68,
+      "channel": "网银",
+      "merchant_type": "转账"
+    },
+    {
+      "txn_id": "T0042",
+      "customer_id": "C0083",
+      "date": "2026-03-24",
+      "hour": 3,
+      "amount": 22528.52,
+      "channel": "网银",
+      "merchant_type": "购物"
+    }
+  ],
+  "evening_profile": {
+    "evening_tx": 282,
+    "evening_ratio": 0.266,
+    "evening_amount": 382204.68,
+    "evening_amount_ratio": 0.1985,
+    "evening_avg": 1355.34,
+    "all_avg": 1816.89
+  }
+};
+
+const fmt = (n, d=2) => Number(n).toLocaleString('zh-CN', {maximumFractionDigits:d, minimumFractionDigits:0});
+const fmtI = n => Number(n).toLocaleString('zh-CN');
+
+async function loadData(){
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    try { const r = await fetch('dashboard_data.json'); if (r.ok) return await r.json(); } catch(e) {}
+  }
+  return INLINE_DATA;   // file:// 直开：内联数据兜底，无需网络
+}
+
+/* ---------- KPI ---------- */
+function renderKPI(d){
+  const k = d.kpi;
+  document.getElementById('hd-date').textContent = k.date_start.slice(0,7) + ' ~ ' + k.date_end.slice(0,7);
+  document.getElementById('hd-cust').textContent = fmtI(k.customers);
+  document.getElementById('hd-tx').textContent = fmtI(k.tx_total);
+  const cards = [
+    ['客户总数', fmtI(k.customers), '户'],
+    ['交易总笔数', fmtI(k.tx_total), '笔'],
+    ['交易总额', fmtI(Math.round(k.tx_amount_sum)), '元'],
+    ['笔均金额', fmt(k.tx_amount_avg), '元'],
+    ['余额池', fmtI(Math.round(k.balance_sum)), '元']
+  ];
+  document.getElementById('kpiRow').innerHTML = cards.map(c =>
+    `<div class="kpi"><div class="label">${c[0]}</div><div class="value">${c[1]} <span class="unit">${c[2]}</span></div></div>`).join('');
+}
+
+/* ---------- SVG 工具 ---------- */
+function svgEl(w,h){ return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto">`; }
+function txt(x,y,s,fill='#8fa3c0',size=10,anchor='middle',weight=400){
+  return `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" font-weight="${weight}">${s}</text>`;
+}
+function rect(x,y,w,h,fill,rx=1,extra=''){ return `<rect x="${x}" y="${y}" width="${Math.max(w,0)}" height="${Math.max(h,0)}" fill="${fill}" rx="${rx}" ${extra}/>`; }
+
+/* ---------- 月度趋势 ---------- */
+function renderMonthly(d){
+  const W=520,H=190,padL=34,padR=46,padT=16,padB=22;
+  const rows=d.monthly_trend, n=rows.length;
+  const maxC=Math.max(...rows.map(r=>r.count)), maxA=Math.max(...rows.map(r=>r.amount));
+  const iw=(W-padL-padR)/n, bw=Math.min(iw*0.42,18);
+  let s=svgEl(W,H);
+  for(let g=0;g<=4;g++){ const y=padT+(H-padT-padB)*g/4;
+    s+=`<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#1e2a42" stroke-dasharray="3 3"/>`;
+    s+=txt(padL-5,y+3,fmt(maxC*(4-g)/4,0),'#5a6c8a',9,'end');
+    s+=txt(W-padR+5,y+3,fmt(maxA*(4-g)/4,0),'#5a6c8a',9,'start');
+  }
+  let pts=[];
+  rows.forEach((r,i)=>{
+    const cx=padL+iw*(i+0.5);
+    const bh=(H-padT-padB)*r.count/maxC;
+    s+=rect(cx-bw/2,H-padB-bh,bw,bh,'#1789b0',2);
+    s+=txt(cx,H-padB-bh-4,fmtI(r.count),'#2dd4e8',9);
+    const ay=padT+(H-padT-padB)*(1-r.amount/maxA);
+    pts.push(`${cx},${ay}`);
+    s+=txt(cx,H-padB+13,r.month.slice(2),'#8fa3c0',9);
+  });
+  s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#f0b849" stroke-width="1.6"/>`;
+  pts.forEach(p=>{const [x,y]=p.split(','); s+=`<circle cx="${x}" cy="${y}" r="2.6" fill="#f0b849"/>`;});
+  s+=txt(padL-5,padT-6,'笔数','#2dd4e8',9,'end')+txt(W-padR+5,padT-6,'金额¥','#f0b849',9,'start');
+  s+='</svg>';
+  s+=`<div class="legend"><span><i style="background:#1789b0"></i>笔数（左轴）</span><span><i style="background:#f0b849"></i>金额（右轴，元）</span><span>月度笔数 ${rows.map(r=>fmtI(r.count)).join('/')}</span></div>`;
+  document.getElementById('chartMonthly').innerHTML=s;
+}
+
+/* ---------- 横向条形（城市/商户/渠道） ---------- */
+function renderHBar(el, rows, label, m1, m2, c1, c2, unit1='', unit2=''){
+  const W=380,rowH=24,top=4;
+  const H=rows.length*rowH+top+18;
+  const labW=44, vW=76, maxV=Math.max(...rows.map(r=>r[m1]))*1.0;
+  const bw=W-labW-vW-14;
+  let s=svgEl(W,H);
+  rows.forEach((r,i)=>{
+    const y=top+i*rowH;
+    s+=txt(labW-6,y+13,r[label],'#d8e2f2',10,'end');
+    const w1=bw*r[m1]/maxV;
+    s+=rect(labW,y+2,w1,9,c1,1.5);
+    s+=txt(labW+bw+6,y+10,fmtI(r[m1]),c1,9,'start',700);
+    if(m2){ s+=txt(labW+bw+6,y+20,fmt(r[m2],0)+unit2,'#8fa3c0',8.5,'start'); }
+  });
+  s+='</svg>';
+  document.getElementById(el).innerHTML=s;
+}
+
+/* ---------- 时段分布 ---------- */
+function renderHour(d){
+  const W=380,H=170,padL=26,padT=14,padB=18;
+  const rows=d.hour_dist, n=rows.length;
+  const maxC=Math.max(...rows.map(r=>r.count));
+  const iw=(W-padL-8)/n, bw=Math.min(iw*0.62,16);
+  let s=svgEl(W,H);
+  for(let g=0;g<=3;g++){ const y=padT+(H-padT-padB)*g/3;
+    s+=`<line x1="${padL}" y1="${y}" x2="${W-8}" y2="${y}" stroke="#1e2a42" stroke-dasharray="3 3"/>`;
+    s+=txt(padL-4,y+3,fmtI(maxC*(3-g)/3),'#5a6c8a',8,'end');
+  }
+  rows.forEach((r,i)=>{
+    const cx=padL+iw*(i+0.5);
+    const bh=(H-padT-padB)*r.count/maxC;
+    const ev=r.hour>=19;
+    s+=rect(cx-bw/2,H-padB-bh,bw,bh,ev?'#f08c4a':'#1789b0',2);
+    s+=txt(cx,H-padB+11,(r.hour<10?'0':'')+r.hour+'时',ev?'#f08c4a':'#5a6c8a',7.5);
+    if(r.count>=70) s+=txt(cx,H-padB-bh-3,fmtI(r.count),ev?'#f08c4a':'#2dd4e8',8);
+  });
+  s+='</svg>';
+  s+=`<div class="legend"><span><i style="background:#1789b0"></i>白天</span><span><i style="background:#f08c4a"></i>晚间（≥19时）</span></div>`;
+  document.getElementById('chartHour').innerHTML=s;
+}
+
+/* ---------- 年龄 / 余额 ---------- */
+function renderVBar(el, rows, label, val, color, suffix=''){
+  const W=240,H=150,padL=24,padT=14,padB=20;
+  const n=rows.length, maxV=Math.max(...rows.map(r=>r[val]));
+  const iw=(W-padL-6)/n, bw=Math.min(iw*0.6,30);
+  let s=svgEl(W,H);
+  for(let g=0;g<=2;g++){ const y=padT+(H-padT-padB)*g/2;
+    s+=`<line x1="${padL}" y1="${y}" x2="${W-6}" y2="${y}" stroke="#1e2a42" stroke-dasharray="3 3"/>`;
+    s+=txt(padL-4,y+3,fmtI(maxV*(2-g)/2),'#5a6c8a',8,'end');
+  }
+  rows.forEach((r,i)=>{
+    const cx=padL+iw*(i+0.5);
+    const bh=(H-padT-padB)*r[val]/maxV;
+    s+=rect(cx-bw/2,H-padB-bh,bw,bh,color,2);
+    s+=txt(cx,H-padB-bh-3,fmtI(r[val]),color,9);
+    s+=txt(cx,H-padB+12,r[label],'#8fa3c0',9);
+  });
+  s+='</svg>';
+  document.getElementById(el).innerHTML=s;
+}
+
+/* ---------- 风险侧 ---------- */
+function renderRisk(d){
+  const r=d.risk_profile;
+  const lv=r.risk_level_dist;
+  const total=lv['高']+lv['中']+lv['低'];
+  const barW=300, segs=[['高',lv['高'],'#e06c5f'],['中',lv['中'],'#f0b849'],['低',lv['低'],'#4ac97e']];
+  let bar='';
+  let x=0;
+  segs.forEach(([k,v,c])=>{ const w=barW*v/total; bar+=rect(x,0,w,16,c,3); x+=w; });
+  let s=svgEl(barW+120,20);
+  s+=bar+'</svg>';
+  document.getElementById('riskPanel').innerHTML=`
+    <div class="risk-cards">
+      <div class="risk-item"><div class="v" style="color:#e06c5f">${fmtI(r.overdue_customers)}</div><div class="l">逾期客户（占 ${fmt(r.overdue_ratio*100,1)}%）</div></div>
+      <div class="risk-item"><div class="v" style="color:#f0b849">${fmtI(r.loan_customers)}</div><div class="l">信贷客户数</div></div>
+      <div class="risk-item"><div class="v" style="color:#9d7bea">${fmtI(Object.values(lv).reduce((a,b)=>a+b,0))}</div><div class="l">客户总数（风险评级覆盖）</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:6px">风险等级分布：高 <b style="color:#e06c5f">${fmtI(lv['高'])}</b> ｜ 中 <b style="color:#f0b849">${fmtI(lv['中'])}</b> ｜ 低 <b style="color:#4ac97e">${fmtI(lv['低'])}</b></div>
+    <div>${s}</div>
+    <div class="note">注：逾期与风险等级为教学模拟字段；数据汇总未使用任何违约/欺诈标记暗桩字段。</div>`;
+}
+
+/* ---------- 共现矩阵 ---------- */
+function renderCooccur(d){
+  const M=d.cooccur_matrix;
+  const keys=['超市','餐饮','缴费','购物','娱乐','转账'];
+  const maxV=Math.max(...keys.flatMap(k=>keys.map(j=>M[k][j])));
+  const cell=44,pad=34;
+  const W=pad+keys.length*cell+8, H=pad+keys.length*cell+26;
+  let s=svgEl(W,H);
+  keys.forEach((k,i)=>{
+    s+=txt(pad-8,pad+i*cell+cell/2+4,k,'#d8e2f2',10.5,'end',600);
+    s+=txt(pad+i*cell+cell/2,pad-8,k,'#d8e2f2',10.5,'middle',600);
+  });
+  keys.forEach((ki,i)=>keys.forEach((kj,j)=>{
+    const v=M[ki][kj], t=v/maxV;
+    const heat=`rgba(45,212,232,${(0.06+0.85*t).toFixed(3)})`;
+    const x=pad+j*cell, y=pad+i*cell;
+    const isDiag=(i===j), isStar=( (ki==='购物'&&kj==='娱乐')||(ki==='娱乐'&&kj==='购物') );
+    s+=rect(x+1.5,y+1.5,cell-3,cell-3,heat,3, isDiag?`stroke="#f0b849" stroke-width="1"`:(isStar?`stroke="#f0b849" stroke-width="1" stroke-dasharray="3 2"`:''));
+    s+=txt(x+cell/2,y+cell/2+4,fmtI(v), t>0.55?'#0a1220':'#d8e2f2',10.5,'middle', isDiag||isStar?700:400);
+  }));
+  s+=txt(W/2,H-6,'对角线（金框）=该类别客户级篮数 ｜ 虚线金框 = 娱乐×购物 共现 54 户','#5a6c8a',9);
+  s+='</svg>';
+  document.getElementById('chartCooccur').innerHTML=s;
+}
+
+/* ---------- 强规则表 ---------- */
+function renderRules(d){
+  const rows=d.strong_rules_top;
+  let h=`<table><tr><th>#</th><th>规则</th><th class="num">support</th><th class="num">confidence</th><th class="num">lift</th></tr>`;
+  rows.forEach((r,i)=>{
+    const cls=r.lift>=1.25?'lift-hi':'lift-mid';
+    h+=`<tr><td>${i+1}</td><td>${r.rule.replace(/[{}/]/g,'').replace('→',' → ')}</td><td class="num">${fmt(r.support,4)}</td><td class="num">${fmt(r.confidence,4)}</td><td class="num ${cls}">${fmt(r.lift,4)}</td></tr>`;
+  });
+  h+='</table>';
+  h+=`<div class="note">三指标联判：support≥0.1 ∧ confidence≥0.5 ∧ lift&gt;1（共 23 条强规则，此处展示 TOP10）｜ 相关非因果</div>`;
+  document.getElementById('tableRules').innerHTML=h;
+}
+
+/* ---------- 大额 TOP10 ---------- */
+function renderLarge(d){
+  const rows=d.large_tx_top10;
+  let h=`<table><tr><th>#</th><th>交易号</th><th>客户</th><th>日期</th><th class="num">时</th><th class="num">金额（元）</th><th>渠道</th><th>商户</th></tr>`;
+  rows.forEach((r,i)=>{
+    const ev=r.hour>=19;
+    h+=`<tr><td>${i+1}</td><td>${r.txn_id}</td><td>${r.customer_id}</td><td>${r.date}</td><td class="num" style="color:${ev?'#f08c4a':'inherit'}">${r.hour}</td><td class="num">${fmt(r.amount)}</td><td>${r.channel}</td><td>${r.merchant_type}</td></tr>`;
+  });
+  h+='</table>';
+  h+=`<div class="note">TOP10 全部落在凌晨 1–4 时（橙色为 ≥19 时口径外时段）——大额集中深夜时段，与晚间小额高频形态互补</div>`;
+  document.getElementById('tableLarge').innerHTML=h;
+}
+
+/* ---------- 晚间观察卡 ---------- */
+function renderEvening(d){
+  const e=d.evening_profile, k=d.kpi;
+  const pct=(a,b)=>fmt(a/b*100,1)+'%';
+  document.getElementById('eveningCard').innerHTML=`
+    <div class="ev-compare">
+      <div class="ev-item"><div class="l">晚间笔数（≥19时）</div><div class="v" style="color:#f08c4a">${fmtI(e.evening_tx)} <span style="font-size:12px;color:var(--sub)">占 ${pct(e.evening_tx,k.tx_total)}</span></div></div>
+      <div class="ev-item"><div class="l">晚间金额占比</div><div class="v" style="color:#f08c4a">${fmt(e.evening_amount_ratio*100,1)}%</div></div>
+      <div class="ev-item"><div class="l">晚间笔均</div><div class="v">${fmt(e.evening_avg)} <span class="unit" style="font-size:12px;color:var(--sub)">元</span></div></div>
+      <div class="ev-item"><div class="l">全天笔均</div><div class="v">${fmt(e.all_avg)} <span class="unit" style="font-size:12px;color:var(--sub)">元</span></div></div>
+    </div>
+    <div style="margin-top:10px">
+      ${svgEl(380,54)}
+        ${(()=>{ const w=300;
+          return rect(10,4,w*0.266,18,'#f08c4a',2)+rect(10,30,w*0.1985,18,'#1789b0',2)
+            +txt(10+w*0.266+6,17,'笔数占比 '+fmt(e.evening_ratio*100,1)+'%','#f08c4a',9,'start',600)
+            +txt(10+w*0.1985+6,43,'金额占比 '+fmt(e.evening_amount_ratio*100,1)+'%','#2dd4e8',9,'start',600);
+        })()}
+      </svg>
+    </div>
+    <div class="note">晚间小额高频形态：笔数占比（${fmt(e.evening_ratio*100,1)}%）明显高于金额占比（${fmt(e.evening_amount_ratio*100,1)}%），笔均 ${fmt(e.evening_avg)} 元低于全天 ${fmt(e.all_avg)} 元。</div>`;
+}
+
+loadData().then(d=>{
+  renderKPI(d); renderMonthly(d);
+  renderHBar('chartCity', d.city_dist, 'city', 'tx_count', 'balance_avg', '#1789b0', 0, '', '元人均余额');
+  document.querySelector('#chartCity').insertAdjacentHTML('beforeend','<div class="legend"><span><i style="background:#1789b0"></i>交易笔数</span><span>标注：人均余额（元）</span><span>六城客户数：'+d.city_dist.map(c=>c.city+' '+fmtI(c.customers)).join(' / ')+'</span></div>');
+  renderHBar('chartMerchant', d.merchant_dist, 'type', 'count', 'amount', '#9d7bea', 0, '', '元金额');
+  document.querySelector('#chartMerchant').insertAdjacentHTML('beforeend','<div class="legend"><span><i style="background:#9d7bea"></i>笔数</span><span>标注：金额（元）</span></div>');
+  renderHBar('chartChannel', d.channel_dist, 'channel', 'count', 'amount', '#4ac97e', 0, '', '元金额');
+  document.querySelector('#chartChannel').insertAdjacentHTML('beforeend','<div class="legend"><span><i style="background:#4ac97e"></i>笔数</span><span>标注：金额（元）</span></div>');
+  renderHour(d);
+  renderVBar('chartAge', d.age_dist, 'band', 'count', '#2dd4e8');
+  renderVBar('chartBalance', d.balance_dist, 'band', 'count', '#f0b849');
+  renderRisk(d); renderCooccur(d); renderRules(d); renderLarge(d); renderEvening(d);
+  document.title = '零售银行经营与风控大屏 · ' + fmtI(d.kpi.customers) + ' 客户 / ' + fmtI(d.kpi.tx_total) + ' 笔';
+});
+</script>
+</body>
+</html>
